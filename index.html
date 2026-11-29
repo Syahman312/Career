@@ -197,7 +197,7 @@ nav .side-extra{display:flex;margin-top:14px;border-top:1px solid var(--bd2);bor
 <input id="imp" type="file" accept=".json,application/json" hidden onchange="imp(this)">
 <script>
 try{if(localStorage.getItem('nr.navc')==='1')document.body.classList.add('navc')}catch(e){}
-const APP_V='2026.11.27.3',CODE_V=4;
+const APP_V='2026.11.29.1',CODE_V=4;
 const $=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const TABS=['home','goals','acca','career','journal','profile'],isTab=t=>TABS.includes(t),dlgOpen=()=>!!document.querySelector('dialog[open]');
 let D={items:[],cfg:{url:'',token:''}},tab='home',VER=0,LOG=[],T,TT,UP=0,busy=0,editK='',editId=null,GF='All',SEG={journal:'win',profile:'cv',acca:'papers',career:'board'},LOGALL=0,TIPO=0;
@@ -375,7 +375,7 @@ function confetti(){const d=document.createElement('div');d.className='cf';d.inn
 
 // ---------- data cleaning (also used for synced data) ----------
 const KINDS=['me','goal','acca','skill','win','cpd','job','edu','sit','cls','clog','po','pexp','app','star','pay','rev','doc'],NUMF=['pct','score','lvl','tgt','hrs','updated','deleted','ver','cvw','cvl','day','sal','bon','mood','mk1','mk2'],DATEF=['due','date','ps'],MONF=['start','end','mo'],
-STRF={kind:8,title:200,area:20,next:300,notes:1000,c:4,n:80,l:40,st:20,name:120,impact:300,type:20,co:120,loc:80,pts:3000,inst:120,qual:160,grade:40,email:120,phone:40,link:200,role:120,target:120,tmode:8,exb:200,res:10,fid:80,fn:120,mime:60,t1:5,t2:5,tut:80,slots:300,ref:80,summary:1000,src:30,jd:8000,sitn:1000,task:1000,act:1500,rslt:1000,good:1000,fix:1000,focus:600,cur:4};
+STRF={kind:8,title:200,area:20,next:300,notes:1000,c:4,n:80,l:40,st:20,name:120,impact:300,type:20,co:120,loc:80,pts:3000,inst:120,qual:160,grade:40,email:120,phone:40,link:200,role:120,target:120,tmode:8,exb:200,res:10,fid:80,fn:120,mime:60,t1:5,t2:5,tut:80,slots:300,ref:80,summary:1000,langs:600,refs:2000,src:30,jd:8000,sitn:1000,task:1000,act:1500,rslt:1000,good:1000,fix:1000,focus:600,cur:4};
 function clean(i){if(!i||typeof i!=='object'||Array.isArray(i))return null;if(typeof i.id!=='string'||!/^[\w.:-]{1,80}$/.test(i.id))return null;if(!KINDS.includes(i.kind))return null;const o={};
 for(const k of Object.keys(i)){const v=i[k];
 if(NUMF.includes(k)){if(v==='')o[k]='';else if(v!=null){const n=+v;if(isFinite(n))o[k]=n}}
@@ -616,7 +616,7 @@ async function dlFile(b,name){const f=new File([b],name,{type:b.type});try{if(ma
 const a=document.createElement('a'),u=URL.createObjectURL(b);a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4)}
 
 // ---------- resume: one data source for the page, plain text and Word ----------
-function cvData(){const m=me(),a=accaPct(),passed=live('acca').filter(x=>okSt(x)&&(OLDC.has(x.c)||x.c==='SDS')).sort((x,z)=>pOrd(x.c)-pOrd(z.c)).map(x=>x.c),
+function cvData(){const ln=t=>(t||'').split('\n').map(x=>x.trim()).filter(Boolean),m=me(),a=accaPct(),passed=live('acca').filter(x=>okSt(x)&&(OLDC.has(x.c)||x.c==='SDS')).sort((x,z)=>pOrd(x.c)-pOrd(z.c)).map(x=>x.c),
 dr=(s,e)=>(mon(s)||'')+(s||e?' – ':'')+(mon(e)||(s?'Present':'')),
 W=live('win').sort((x,y)=>(y.date||'').localeCompare(x.date||'')).slice(0,5),C=live('cpd').sort((x,y)=>(y.date||'').localeCompare(x.date||'')).slice(0,5);
 return{name:m.name||'Your name',head:m.target||m.role||'',contact:[m.loc,m.phone,m.email,m.link].filter(Boolean),summary:m.summary||'',
@@ -625,19 +625,21 @@ wins:m.cvw?W.map(w=>w.title+(w.impact?' – '+w.impact:'')):[],
 edu:live('edu').sort((x,y)=>(y.end||'9').localeCompare(x.end||'9')).map(e=>({title:e.qual||e.inst||'',sub:[e.inst&&e.qual?e.inst:'',e.grade].filter(Boolean).join(' · '),dates:dr(e.start,e.end)})),
 certs:[{title:'ACCA – Association of Chartered Certified Accountants'+(a.done===a.total?' (all exams completed)':' (in progress)'),sub:a.done+' of '+a.total+' exams'+(passed.length?' · Completed: '+passed.join(', '):''),dates:''}],
 skills:live('skill').filter(s=>+s.lvl>=3).sort((x,y)=>y.lvl-x.lvl).map(s=>s.name),
-train:m.cvl?C.map(c=>c.title+' ('+num(c.hrs)+' h'+(c.date?', '+c.date.slice(0,4):'')+')'):[]}}
+train:m.cvl?C.map(c=>c.title+' ('+num(c.hrs)+' h'+(c.date?', '+c.date.slice(0,4):'')+')'):[],
+langs:ln(m.langs),refs:ln(m.refs).length?ln(m.refs):['Available on request']}}
 // standard ATS headings, one column, no tables, icons or images
-const CVH={summary:'Professional Summary',jobs:'Work Experience',wins:'Key Achievements',edu:'Education',certs:'Certifications',skills:'Skills',train:'Training'};
+const CVH={summary:'Professional Summary',jobs:'Work Experience',wins:'Key Achievements',edu:'Education',certs:'Certifications',skills:'Skills',train:'Training',langs:'Languages',refs:'References'};
 function cvHTML(){const d=cvData(),it=x=>`<div class="cvi"><div class="cvr"><b>${E(x.title)}</b><span>${E(x.dates)}</span></div>${x.sub||x.co?`<div class="cvs">${E(x.sub||x.co)}</div>`:''}${x.pts&&x.pts.length?`<ul>${x.pts.map(p=>`<li>${E(p)}</li>`).join('')}</ul>`:''}</div>`;
 return `<div id="cv"><h1>${E(d.name)}</h1>${d.head?`<div class="cvhd">${E(d.head)}</div>`:''}<div class="cvc">${d.contact.map(E).join(' | ')}</div>
 ${d.summary?`<h4>${CVH.summary}</h4><p>${E(d.summary)}</p>`:''}${d.jobs.length?`<h4>${CVH.jobs}</h4>${d.jobs.map(it).join('')}`:''}
 ${d.wins.length?`<h4>${CVH.wins}</h4><ul>${d.wins.map(w=>`<li>${E(w)}</li>`).join('')}</ul>`:''}${d.edu.length?`<h4>${CVH.edu}</h4>${d.edu.map(it).join('')}`:''}
 <h4>${CVH.certs}</h4>${d.certs.map(it).join('')}${d.skills.length?`<h4>${CVH.skills}</h4><p>${d.skills.map(E).join(', ')}</p>`:''}
-${d.train.length?`<h4>${CVH.train}</h4><ul>${d.train.map(c=>`<li>${E(c)}</li>`).join('')}</ul>`:''}</div>`}
+${d.train.length?`<h4>${CVH.train}</h4><ul>${d.train.map(c=>`<li>${E(c)}</li>`).join('')}</ul>`:''}
+${d.langs.length?`<h4>${CVH.langs}</h4><p>${d.langs.map(E).join(', ')}</p>`:''}<h4>${CVH.refs}</h4>${d.refs.map(x=>`<p>${E(x)}</p>`).join('')}</div>`}
 function cvText(){const d=cvData(),o=[d.name,d.head,d.contact.join(' | '),''],it=x=>{o.push(x.title+(x.dates?'  '+x.dates:''));if(x.sub||x.co)o.push(x.sub||x.co);(x.pts||[]).forEach(p=>o.push('• '+p));o.push('')};
 if(d.summary)o.push(CVH.summary.toUpperCase(),d.summary,'');if(d.jobs.length){o.push(CVH.jobs.toUpperCase());d.jobs.forEach(it)}
 if(d.wins.length){o.push(CVH.wins.toUpperCase());d.wins.forEach(w=>o.push('• '+w));o.push('')}if(d.edu.length){o.push(CVH.edu.toUpperCase());d.edu.forEach(it)}
-o.push(CVH.certs.toUpperCase());d.certs.forEach(it);if(d.skills.length)o.push(CVH.skills.toUpperCase(),d.skills.join(', '),'');if(d.train.length){o.push(CVH.train.toUpperCase());d.train.forEach(c=>o.push('• '+c))}
+o.push(CVH.certs.toUpperCase());d.certs.forEach(it);if(d.skills.length)o.push(CVH.skills.toUpperCase(),d.skills.join(', '),'');if(d.train.length){o.push(CVH.train.toUpperCase());d.train.forEach(c=>o.push('• '+c));o.push('')}if(d.langs.length)o.push(CVH.langs.toUpperCase(),d.langs.join(', '),'');o.push(CVH.refs.toUpperCase(),...d.refs)
 return o.filter((l,i)=>l||o[i-1]).join('\n').trim()}
 function copyCV(){navigator.clipboard.writeText(cvText()).then(()=>toast('Resume copied as plain text')).catch(()=>toast('Could not copy'))}
 // .docx writer: a plain single-column Word file (Arial, real headings, bullets as text, dates on a right tab)
@@ -657,7 +659,7 @@ H=t=>p(r(t.toUpperCase(),{b:1,sz:22}),{line:1,bf:200,af:80}),B=t=>p(r('•\u00a0
 it=x=>p(r(x.title,{b:1})+(x.dates?'<w:r><w:tab/></w:r>'+r(x.dates):''),{tab:1,bf:60,af:20})+(x.sub||x.co?p(r(x.sub||x.co,{c:'444444'}),{af:40}):'')+(x.pts||[]).map(B).join('');
 let b=p(r(d.name,{b:1,sz:36}),{af:20})+(d.head?p(r(d.head,{sz:22}),{af:20}):'')+p(r(d.contact.join(' | '),{sz:19,c:'444444'}),{af:120});
 if(d.summary)b+=H(CVH.summary)+p(r(d.summary));if(d.jobs.length)b+=H(CVH.jobs)+d.jobs.map(it).join('');if(d.wins.length)b+=H(CVH.wins)+d.wins.map(B).join('');
-if(d.edu.length)b+=H(CVH.edu)+d.edu.map(it).join('');b+=H(CVH.certs)+d.certs.map(it).join('');if(d.skills.length)b+=H(CVH.skills)+p(r(d.skills.join(', ')));if(d.train.length)b+=H(CVH.train)+d.train.map(B).join('');
+if(d.edu.length)b+=H(CVH.edu)+d.edu.map(it).join('');b+=H(CVH.certs)+d.certs.map(it).join('');if(d.skills.length)b+=H(CVH.skills)+p(r(d.skills.join(', ')));if(d.train.length)b+=H(CVH.train)+d.train.map(B).join('');if(d.langs.length)b+=H(CVH.langs)+p(r(d.langs.join(', ')));b+=H(CVH.refs)+d.refs.map(x=>p(r(x))).join('');
 return docxWrap(b)}
 function docxWrap(b){const doc=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${b}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="900" w:right="1000" w:bottom="900" w:left="1000" w:header="0" w:footer="0" w:gutter="0"/></w:sectPr></w:body></w:document>`;
 return zipStore([{name:'[Content_Types].xml',data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>'},
@@ -1044,7 +1046,7 @@ cls:['class',[['title','Class or subject','text',{req:1,ph:'e.g. SBR revision cl
 clog:['past class',[['title','Class','text',{req:1,ph:'e.g. SBR revision class'}],['c','ACCA paper (optional)','select',[['','None'],...[...PAPERS,...EXTRA.filter(x=>x[0]==='SDS')].map(x=>[x[0],x[0]+' · '+x[1]])]],['date','Date','date',{req:1}],['t1','Started','time',{req:1}],['t2','Ended','time',{req:1}],['st','Attendance','select',['Attended','Missed','Cancelled']],['notes','Topics covered or notes','textarea']]],
 sit:['attempt',[['date','Exam date','date',{req:1}],['res','Result','select',['Waiting','Passed','Failed','Absent']],['score','Marks (out of 100)','number',{step:'1'}],['file','Result slip (PDF or photo)','file']]],
 acca:['paper',[['st','Status','select',ST],['date','Exam date','date'],['score','Score (out of 100)','number',{step:'1'}]]],
-me:['details',[['name','Full name','text'],['role','Current role','text',{ph:'e.g. Executive, Group Consolidation'}],['tmode','How to set your next role','select',[['manual','I choose it myself'],['auto','Work it out from my current role']]],['target','Next role','text',{list:'rolesDL',after:'<p class="m" id="tPrev" style="margin:6px 0 0"></p><datalist id="rolesDL"></datalist>'}],['email','Email','email'],['phone','Phone','tel'],['loc','Location','text'],['link','LinkedIn URL','url'],['summary','Profile summary (2–3 lines)','textarea',{rows:4}]]],
+me:['details',[['name','Full name','text'],['role','Current role','text',{ph:'e.g. Executive, Group Consolidation'}],['tmode','How to set your next role','select',[['manual','I choose it myself'],['auto','Work it out from my current role']]],['target','Next role','text',{list:'rolesDL',after:'<p class="m" id="tPrev" style="margin:6px 0 0"></p><datalist id="rolesDL"></datalist>'}],['email','Email','email'],['phone','Phone','tel'],['loc','Location','text'],['link','LinkedIn URL','url'],['summary','Profile summary (2–3 lines)','textarea',{rows:4}],['langs','Languages (one per line, e.g. Malay – Native)','textarea',{rows:3}],['refs','References (one per line: name, title, company, contact; blank = "Available on request")','textarea',{rows:4}]]],
 po:['objective',[['st','Status','select',POST],['name','Supervisor','text',{ph:'Who will sign it off'}],['date','Signed off on','date'],['pts','Your statement: what you did, how, and the result','textarea',{rows:9,wc:1}],['notes','Evidence and notes','textarea']]],
 pexp:['experience period',[['co','Employer','text',{req:1}],['title','Role','text'],['start','From','month',{req:1}],['end','To (blank = still there)','month'],['name','Practical experience supervisor','text',{ph:'Qualified accountant who signs off'}],['st','Sign-off','select',PXST]]],
 app:['job',[['title','Role','text',{req:1,ph:'e.g. Assistant Manager, Group Reporting'}],['co','Company','text',{req:1}],['link','Job post link','url',{ph:'Paste from LinkedIn, JobStreet…'}],['src','Found on','select',SRC.map(x=>[x,x||'Pick or leave blank'])],['st','Stage','select',APPST],['date','Applied on','date'],['due','Next step date (interview or follow-up)','date'],['sal','Salary (monthly, offered or expected)','number',{step:'1'}],['name','Contact or recruiter','text'],['jd','Job description (paste it to check your resume against it)','textarea',{rows:5}],['notes','Notes','textarea'],['file','Offer letter or job description file (optional)','file']]],
