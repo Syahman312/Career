@@ -13,7 +13,7 @@
 //    every other member gets their own "Data <email>" tab and their own folders in Drive.
 // 4) Deploy > New deployment > Web app. Execute as: Me. Who has access: Anyone. Copy the /exec link into NextRole > Settings, then Sign in with Google.
 // After edits: Deploy > Manage deployments > pencil icon > Version: New version > Deploy.
-const CLIENT_ID = 'CHANGE_ME.apps.googleusercontent.com';
+const CLIENT_ID = '224850589575-j8hivvqgbrqtg0eufdu05j9hg277iorc.apps.googleusercontent.com';
 const VERSION = 5;
 let ME = ''; // email of the member making this request
 const CAL_NAME = 'Career';
