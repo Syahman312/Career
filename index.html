@@ -11,7 +11,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'; worker-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://accounts.google.com/gsi/; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'; worker-src 'self'">
 <script>if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1)$/.test(location.hostname))location.replace('https:'+location.href.slice(5))</script>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -65,6 +65,7 @@ nav button.on{color:var(--tx)}nav button.on svg{color:var(--cy)}
 #fab.open{transform:rotate(45deg);border-radius:50%}
 #fm{position:fixed;right:max(16px,calc(50vw - 344px));bottom:calc(138px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:flex-end;gap:8px;z-index:5}
 #fm button{border-radius:99px;padding:11px 18px;background:var(--c2);color:var(--tx);border:1px solid var(--bd2);box-shadow:0 4px 16px #000c;animation:up .18s ease-out}
+#gate{position:fixed;inset:0;z-index:60;background:var(--bg);display:grid;place-items:center;padding:24px 16px;overflow:auto}#gate[hidden]{display:none}.gbox{max-width:360px;text-align:center}.gbox h2{margin:10px 0 4px}.gbtn{display:flex;justify-content:center;min-height:44px;margin:16px 0 4px}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(140px + env(safe-area-inset-bottom));background:var(--c2);border:1px solid var(--bd2);color:var(--tx);padding:8px 8px 8px 16px;border-radius:99px;display:flex;gap:12px;align-items:center;z-index:6;font-size:14px;white-space:nowrap;box-shadow:0 6px 20px #000c}
 #toast button{padding:6px 14px}
 dialog{border:1px solid var(--bd2);border-radius:16px;background:var(--card);color:var(--tx);width:min(460px,92vw);max-height:92vh;padding:18px}
@@ -190,7 +191,7 @@ nav .side-extra{display:flex;margin-top:14px;border-top:1px solid var(--bd2);bor
 <div><div id="odo" role="button" tabindex="0" title="ACCA progress" onclick="go('acca')"></div><div class="hr"><button class="ib" type="button" aria-label="Settings" onclick="openSettings()"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-gear"/></svg></button><button class="pill" id="sy" type="button" title="Sync status. Tap for settings" onclick="openSettings()"><span class="dot" aria-hidden="true"></span><span class="sr">Sync status: </span><span id="syt">Local only</span></button></div></div></div></header>
 <main class="w"><div id="v"></div></main>
 <div id="fm" hidden><button onclick="fab(0);openE('win')">🏆 Win</button><button onclick="fab(0);openE('cpd')">📚 Learning</button><button onclick="fab(0);openE('goal')">🎯 Goal</button><button onclick="fab(0);openE('cls')">🗓 Class</button><button onclick="fab(0);openE('app')">💼 Job application</button></div>
-<button id="fab" aria-label="Add" onclick="fab()">+</button><div id="toast" hidden></div>
+<button id="fab" aria-label="Add" onclick="fab()">+</button><div id="toast" hidden></div><div id="gate" role="dialog" aria-modal="true" aria-label="Sign in" hidden></div>
 <button id="navo" type="button" aria-label="Show side panel" title="Show side panel ( [ )" onclick="navT(0)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><nav aria-label="Sections"><i class="npill" aria-hidden="true"></i><button class="navx" type="button" aria-label="Hide side panel" title="Hide side panel ( [ )" onclick="navT(1)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16M15 10l-2 2 2 2"/></svg></button><div class="brand" aria-hidden="true"><img src="icon-192.png" width="28" height="28" alt="">NextRole</div><button data-t="home" onclick="go('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg><span>Home</span><kbd>1</kbd></button><button data-t="goals" onclick="go('goals')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg><span>Goals</span><kbd>2</kbd></button><button data-t="acca" onclick="go('acca')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/></svg><span>ACCA</span><kbd>3</kbd></button><button data-t="career" onclick="go('career')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/><path d="M3 13h18"/></svg><span>Career</span><kbd>4</kbd></button><button data-t="journal" onclick="go('journal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h12a4 4 0 0 1 4 4v12H8a4 4 0 0 1-4-4z"/><path d="M8 9h8M8 13h6"/></svg><span>Journal</span><kbd>5</kbd></button><button data-t="profile" onclick="go('profile')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>Profile</span><kbd>6</kbd></button><button class="side-extra" onclick="openSettings()"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-gear"/></svg><span>Settings</span><kbd>,</kbd></button></nav>
 <dialog id="ed"><form id="ef"><h2 id="et"></h2><div id="eb"></div>
 <div class="row mt"><button type="button" class="g" onclick="$('#ed').close()">Cancel</button><button type="button" class="d" id="ex" onclick="delE()">Delete</button><button>Save</button></div></form></dialog>
@@ -198,7 +199,7 @@ nav .side-extra{display:flex;margin-top:14px;border-top:1px solid var(--bd2);bor
 <input id="imp" type="file" accept=".json,application/json" hidden onchange="imp(this)">
 <script>
 try{if(localStorage.getItem('nr.navc')==='1')document.body.classList.add('navc')}catch(e){}
-const APP_V='2026.11.29.2',CODE_V=4;
+const APP_V='2026.12.06.1',CODE_V=5;
 const $=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const TABS=['home','goals','acca','career','journal','profile'],isTab=t=>TABS.includes(t),dlgOpen=()=>!!document.querySelector('dialog[open]');
 let D={items:[],cfg:{url:'',token:''}},tab='home',VER=0,LOG=[],T,TT,UP=0,busy=0,editK='',editId=null,GF='All',SEG={journal:'win',profile:'cv',acca:'papers',career:'board'},LOGALL=0,TIPO=0;
@@ -1146,39 +1147,73 @@ if(undo){UP=1;$('#tu').onclick=()=>{UP=0;e.hidden=true;clearTimeout(TT);undo()}}
 // ---------- Google Sheets sync ----------
 const okUrl=u=>/^https:\/\/script\.google\.com\/(a\/macros\/[\w.-]+|macros)\/s\/[\w-]{20,}\/(exec|dev)$/.test(u||'');
 function sy(t,s){const p=$('#sy');p.className='pill '+(s||'');$('#syt').textContent=t}
-function syIdle(){const c=D.cfg;if(!c.url)sy('Local only');else if(c.fails&&c.lastErr)sy('Sync failed','err');else sy(c.lastAt?'Synced '+new Date(c.lastAt).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'Not synced',c.lastAt?'ok':'')}
+function syIdle(){const c=D.cfg,n=pend();gate();if(!c.url)sy('Local only');else if(c.denied)sy('No access','err');else if(!c.email||c.auth)sy('Sign in to sync','err');else if(n&&(c.fails||navigator.onLine===false))sy(n+' waiting'+(navigator.onLine===false?' · offline':''),navigator.onLine===false?'':'err');else if(c.fails&&c.lastErr)sy('Sync failed','err');else sy(c.lastAt?'Synced '+new Date(c.lastAt).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'Not synced',c.lastAt?'ok':'')}
 const msg=t=>{const e=$('#msg');if(e)e.textContent=t};
 function commit(){save();render();if(D.cfg.url){clearTimeout(T);T=setTimeout(sync,1500)}}
 function merge(list){list=(Array.isArray(list)?list:[]).map(clean).filter(Boolean);VER++;const m=new Map(D.items.map(i=>[i.id,i]));list.forEach(i=>{const o=m.get(i.id);if(!o||o.updated<i.updated)m.set(i.id,i)});D.items=[...m.values()];ensure()}
 async function api(o,ms){const c=D.cfg;if(!okUrl(c.url))throw new Error('the web app link must start with https://script.google.com/macros/s/ and end with /exec');
-const ac=new AbortController(),t=ms||30000,tm=setTimeout(()=>ac.abort(),t);let r;
-try{r=await fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({token:c.token,...o}),signal:ac.signal,referrerPolicy:'no-referrer'})}
+const idt=o.action==='cfg'?undefined:await idToken(),ac=new AbortController(),t=ms||30000,tm=setTimeout(()=>ac.abort(),t);let r;
+try{r=await fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({idt,...o}),signal:ac.signal,referrerPolicy:'no-referrer'})}
 catch(e){throw new Error(e.name==='AbortError'?'no reply from Google after '+Math.round(t/1000)+' seconds':navigator.onLine===false?'you are offline':'could not reach Google ('+e.message+')')}finally{clearTimeout(tm)}
 const tx=await r.text();let j;try{j=JSON.parse(tx)}catch(e){throw new Error(/<html/i.test(tx)?'Google sent a web page instead of data. Check the web app link and that access is set to Anyone':'unreadable reply from Google')}
-if(j&&j.error)throw new Error(j.error);return j}
+if(j&&j.error){if(j.code==='auth'){c.idt='';c.exp=0}if(j.code==='member'){c.denied=j.error;save();gate()}throw Object.assign(new Error(j.error),{auth:!!j.code})}if(c.denied){c.denied='';gate()}return j}
 function evs(){const o=[];live('cls').forEach(x=>slotsOf(x).forEach(sl=>o.push({key:'cls-'+x.id+'-'+sl.day+sl.t1.replace(':',''),rec:1,title:x.title+(x.c&&!x.title.includes(x.c)?' ('+x.c+')':''),day:sl.day,t1:sl.t1,t2:sl.t2,from:x.date||'',until:x.due||'',loc:x.loc||'',desc:[x.tut?'Tutor: '+x.tut:'',x.link||''].filter(Boolean).join('\n')})));live('acca').filter(p=>p.st==='Booked'&&p.date).forEach(p=>o.push({key:'acca-'+p.c,date:p.date,title:'ACCA '+p.c+' exam'}));
 live('goal').filter(g=>g.due&&+g.pct<100).forEach(g=>o.push({key:'goal-'+g.id,date:g.due,title:'Goal due: '+g.title}));
 live('app').filter(a=>a.st==='Interview'&&a.due).forEach(a=>o.push({key:'app-'+a.id,date:a.due,title:'Interview: '+(a.title||'')+(a.co?' – '+a.co:'')}));return o}
 async function sync(manual){if(busy||(UP&&!manual))return;busy=1;try{await sync0(manual)}finally{busy=0}}
 async function sync0(manual){const c=D.cfg;if(!c.url){if(manual)msg('Paste your web app link first.');return}
 msg('Syncing…');sy('Syncing…','busy');try{const j=await api({items:D.items,events:c.cal?evs():undefined},60000);
-merge(j.items);if(j.bk)c.bk=j.bk;c.sv=j.v||0;setTimeout(upFiles,500);c.fails=0;c.lastErr='';c.lastAt=Date.now();if(c.cal&&j.cal&&j.cal!=='ok')logE('calendar',j.cal);await save();render();syIdle();
+merge(j.items);if(j.bk)c.bk=j.bk;c.own=j.own!==false;c.sv=j.v||0;setTimeout(upFiles,500);c.fails=0;c.lastErr='';c.lastAt=Date.now();if(c.cal&&j.cal&&j.cal!=='ok')logE('calendar',j.cal);await save();render();syIdle();
 msg('Synced '+new Date().toLocaleString('en-GB')+(c.cal?(j.cal==='ok'?' · calendar updated':' · calendar problem: '+j.cal):''))}
-catch(e){c.fails=(c.fails||0)+1;c.lastErr=e.message;logE('sync',e);save();sy('Sync failed','err');msg('Sync failed: '+e.message+'. Your data is safe on this device.')}}
+catch(e){c.fails=(c.fails||0)+1;c.lastErr=e.message;logE('sync',e);save();syIdle();msg('Sync failed: '+e.message+'. '+(pend()?pend()+' change'+(pend()>1?'s':'')+' will sync when it works again.':'Your data is safe on this device.'))}}
+
+// ---------- Google sign-in: only people on the Members tab get in (Code.gs checks every request) ----------
+let GIS='',GWAIT=null,TRYAT=0;
+// changes on this device that the server has not seen yet; they all go up on the next sync
+const pend=()=>D.cfg.url?D.items.filter(i=>(i.updated||0)>(D.cfg.lastAt||0)).length:0;
+const jwt=t=>{try{return JSON.parse(decodeURIComponent(escape(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')))))}catch(e){return{}}};
+async function gisLoad(){const c=D.cfg;if(!c.cid){const j=await api({action:'cfg'},20000);if(!j.clientId)throw new Error('Code.gs is older than version 5. Paste the new Code.gs and deploy a new version');if(/^CHANGE_ME/.test(j.clientId))throw new Error('put your Google client ID in the first lines of Code.gs');c.cid=j.clientId;save()}
+if(!(window.google&&google.accounts&&google.accounts.id))await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=ok;s.onerror=()=>{s.remove();no(new Error('could not load Google sign-in. Check you are online'))};document.head.append(s)});
+if(GIS!==c.cid){google.accounts.id.initialize({client_id:c.cid,callback:r=>gotCred(r.credential),auto_select:true,itp_support:true,use_fedcm_for_prompt:true});GIS=c.cid}}
+// draw the Google button into every [data-gbtn] inside root
+async function gbtns(root){const B=[...root.querySelectorAll('[data-gbtn]')],M=root.querySelector('[data-gmsg]');if(!B.length)return;
+try{await gisLoad();B.forEach(b=>{b.innerHTML='';google.accounts.id.renderButton(b,{theme:'filled_blue',size:'large',shape:'pill',text:'signin_with',width:Math.min(320,b.clientWidth||320)})});if(M)M.textContent=''}
+catch(e){if(M)M.textContent='Could not start Google sign-in: '+e.message+'.'}}
+async function gotCred(t){let c=D.cfg;const p=jwt(t),em=String(p.email||'').toLowerCase();if(!em)return;
+if(c.email&&c.email!==em){const n=pend();if(!confirm('This device holds the data of '+c.email+(n?', with '+n+' change'+(n>1?'s':'')+' not synced yet':'')+'. Remove it from this device and sign in as '+em+'?'))return;await wipe();c=D.cfg}
+c.email=em;c.idt=t;c.exp=p.exp*1000;c.auth=0;c.denied='';await save();if(GWAIT){GWAIT(t);GWAIT=null;return}
+syIdle();if($('#st').open)openSettings();await sync(1);if($('#st').open)openSettings()}
+// a fresh ID token (they last an hour); asks Google quietly, at most every 10 minutes unless the user tapped
+async function idToken(){const c=D.cfg,no=m=>{c.auth=1;return Object.assign(new Error(m),{auth:1})};if(c.idt&&c.exp-120000>Date.now())return c.idt;
+if(!c.email)throw no('sign in with Google first');if(Date.now()-TRYAT<6e5)throw no('sign in again to sync');TRYAT=Date.now();
+await gisLoad();const t=await new Promise(ok=>{GWAIT=ok;try{google.accounts.id.prompt()}catch(e){ok('')}setTimeout(()=>ok(''),30000)});GWAIT=null;
+if(!t)throw no('sign in again to sync');return t}
+// forget everything this account left on the device (keeps the web app link)
+async function wipe(){const c=D.cfg;D.items=[];D.cfg={url:c.url,cid:c.cid,cal:c.cal};FC=null;RES=null;FLD=1;
+await P.then(d=>new Promise((r,j)=>{const q=d.transaction('k','readwrite').objectStore('k').clear();q.onsuccess=r;q.onerror=()=>j(q.error)}));ensure();await save();render();syIdle()}
+async function signOut(){if(pend()&&navigator.onLine!==false)await sync(1);const n=pend();
+if(!confirm((n?n+' change'+(n>1?'s have':' has')+' not synced yet and will be lost. ':'')+'Sign out and remove your data from this device?'))return;
+try{google.accounts.id.disableAutoSelect()}catch(e){}await wipe();if($('#st').open)$('#st').close()}
+// members-only screen: shown when the app is linked to a web app but nobody is signed in, or the account was taken off the list
+function gate(){const c=D.cfg,g=$('#gate'),on=!!c.url&&(!c.email||!!c.denied);if(g.hidden===!on&&g.dataset.k===c.denied+c.email)return;g.hidden=!on;g.dataset.k=c.denied+c.email;if(!on)return;
+g.innerHTML=`<div class="gbox"><img src="icon.svg" alt="" width="64" height="64"><h2>NextRole</h2>${c.denied?`<p class="m s2">${E(c.denied)}. Ask the owner to add you, or use another account.</p>`:'<p class="m">Members only. Sign in with your Google account.</p>'}
+<div class="gbtn" data-gbtn></div><p class="m" data-gmsg>${navigator.onLine===false?'You are offline. Connect to sign in.':''}</p>
+<div class="btns" style="justify-content:center">${c.denied?'<button class="btn sm" onclick="signOut()">Sign out</button>':'<button class="btn sm" onclick="useLocal()">Use on this device only</button>'}<button class="btn sm" onclick="openSettings()">Settings</button></div></div>`;gbtns(g)}
+async function useLocal(){if(!confirm('Unlink the web app? NextRole keeps working on this device only, without sync.'))return;D.cfg.url='';await save();syIdle()}
 
 // ---------- settings ----------
 function openSettings(){const c=D.cfg,d=$('#st'),y=d.open?d.scrollTop:0,lg=LOG.slice(0,LOGALL?100:4);
 $('#stc').innerHTML=`<h2>Settings</h2>
 <h3>Connection</h3>
 <label class="f"><span>Web app link</span><input id="s_url" value="${E(c.url||'')}" placeholder="https://script.google.com/macros/s/…/exec" inputmode="url" autocomplete="off" spellcheck="false"></label>
-<label class="f"><span>Secret word (same as in Code.gs)</span><div class="pw"><input id="s_tok" type="password" value="${E(c.token||'')}" autocomplete="off" spellcheck="false" autocapitalize="off"><button type="button" class="eye" aria-label="Show" aria-pressed="false" onclick="pwT(this)">${EYEI}</button></div></label>
-${c.token&&c.token.length<16?'<p class="m" style="color:var(--amb)">Your secret word is short. Someone who finds your web app link could guess it.</p>':''}
-<div class="btns" style="margin-top:12px"><button class="btn pri" onclick="saveConn()">Save &amp; connect</button><button class="btn" onclick="diag()" ${c.url?'':'disabled'}>Run checks</button><button class="btn sm" onclick="mkTok()">🔑 Make a strong secret word</button></div>
+<div class="btns" style="margin-top:12px"><button class="btn pri" onclick="saveConn()">Save &amp; connect</button><button class="btn" onclick="diag()" ${c.url&&c.email?'':'disabled'}>Run checks</button></div>
+${c.url?`<h3>Account</h3>${c.email?`<div class="r"><span class="m">Signed in as</span><b>${E(c.email)}</b></div><p class="m">${c.own===false?'Member account: your data is kept apart from everyone else’s.':'Only people on the Members tab of your Google Sheet can sign in.'}</p>`:'<p class="m">Sign in with a Google account that is on the Members list.</p>'}
+${!c.email||c.auth||!c.idt?'<div class="gbtn" data-gbtn></div><p class="m" data-gmsg></p>':''}${c.email?'<div class="btns"><button class="btn sm" onclick="signOut()">Sign out</button></div>':''}`:''}
 <div id="diagOut"></div>
 <h3>Sync</h3><p class="m" id="msg">${c.url?(c.lastAt?'Last synced '+ago(c.lastAt):'Not synced yet')+(c.fails&&c.lastErr?' · '+E(c.lastErr):''):'Not connected. Everything stays on this device until you connect.'}</p>
 <div class="btns"><button class="btn sm" onclick="sync(1).then(openSettings)" ${c.url?'':'disabled'}>↻ Sync now</button></div>
-<label class="switch"><span>Add exams, goal due dates and classes to Google Calendar</span><input type="checkbox" ${c.cal?'checked':''} onchange="D.cfg.cal=this.checked;save();sync(1)"></label>
-<p class="m">They go to a “Career” calendar. Exams and goals get alerts 7 days and 1 day before; classes repeat weekly with an alert 30 minutes before${(c.sv||0)&&c.sv<3?' (classes need Code.gs version 3)':''}. Tick the Career calendar in Flow › Settings to see them in Flow’s Today.</p>
+${c.own===false?'':`<label class="switch"><span>Add exams, goal due dates and classes to Google Calendar</span><input type="checkbox" ${c.cal?'checked':''} onchange="D.cfg.cal=this.checked;save();sync(1)"></label>
+<p class="m">They go to a “Career” calendar. Exams and goals get alerts 7 days and 1 day before; classes repeat weekly with an alert 30 minutes before${(c.sv||0)&&c.sv<3?' (classes need Code.gs version 3)':''}. Tick the Career calendar in Flow › Settings to see them in Flow’s Today.</p>`}
 <h3>Flow</h3><p class="m">${FLOW?(FLOW.src==='google'?'Linked through Google':'Linked on this device')+': '+FLOW.n+' ACCA paper'+(FLOW.n===1?'':'s')+', '+num(FLOW.all/60)+' h of study logged.':c.flowOff?'Flow link is off.':'Flow not linked yet.'} NextRole only reads Flow; it never changes it.</p>
 <p class="m">Same browser as Flow: works by itself. iPhone/iPad home-screen apps and other devices: link through Google once on each device. Copy the two values from <b>Flow › Settings</b>.</p>
 <label class="f"><span>Flow Web App URL</span><input id="f_url" value="${E(c.flowUrl||'')}" placeholder="https://script.google.com/macros/s/…/exec" inputmode="url" autocomplete="off" spellcheck="false"></label>
@@ -1199,19 +1234,17 @@ ${lg.map(x=>`<div class="logline">${new Date(x.t).toLocaleString('en-GB')} · ${
 ${LOG.length>4?`<button class="btn sm mt" onclick="LOGALL=!LOGALL;openSettings()">${LOGALL?'Show less':'Show all'}</button>`:''}${LOG.length?' <button class="btn sm mt" onclick="LOG=[];kv(\'put\',\'log\',[]);openSettings()">Clear</button>':''}
 <h3>About</h3><p class="m">NextRole ${APP_V}${c.sv?' · script v'+c.sv+(c.sv<CODE_V?' (update Code.gs)':''):''}</p>
 <div class="btns" style="margin-top:20px"><button class="btn" style="flex:1" onclick="$('#st').close()">Close</button></div>`;
-if(!d.open){d.showModal();pushTab()}d.scrollTop=y}
-async function saveConn(){const u=$('#s_url').value.trim(),t=$('#s_tok').value.trim();if(u&&!okUrl(u))return alert('That link does not look right. It should start with https://script.google.com/macros/s/ and end with /exec');
-D.cfg.url=u;D.cfg.token=t;D.cfg.fails=0;D.cfg.lastErr='';await save();syIdle();openSettings();if(u)await sync(1);openSettings()}
+if(!d.open){d.showModal();pushTab()}d.scrollTop=y;gbtns(d)}
+async function saveConn(){const u=$('#s_url').value.trim();if(u&&!okUrl(u))return alert('That link does not look right. It should start with https://script.google.com/macros/s/ and end with /exec');
+if(u!==D.cfg.url)D.cfg.cid='';D.cfg.url=u;delete D.cfg.token;D.cfg.fails=0;D.cfg.lastErr='';await save();syIdle();openSettings();if(u&&D.cfg.email)await sync(1);openSettings()}
 const EYEI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
 EYEO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.7 10.7 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.9 8.4 2 12 2 12s3.5 7 10 7c1.8 0 3.4-.5 4.8-1.3"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
 // show / hide a secret field
 function pwSet(b,on){const i=b.parentNode.querySelector('input');i.type=on?'text':'password';b.innerHTML=on?EYEO:EYEI;b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',on?'Hide':'Show')}
 function pwT(b){const i=b.parentNode.querySelector('input'),on=i.type==='password';pwSet(b,on);i.focus({preventScroll:true});try{const n=i.value.length;i.setSelectionRange(n,n)}catch(e){}}
-function mkTok(){const a=new Uint8Array(18);crypto.getRandomValues(a);const t=btoa(String.fromCharCode(...a)).replace(/[+/=]/g,'').slice(0,24);$('#s_tok').value=t;pwSet($('#s_tok').parentNode.querySelector('.eye'),1);
-navigator.clipboard&&navigator.clipboard.writeText(t).then(()=>toast('Copied. Paste it into TOKEN in Code.gs')).catch(()=>{})}
 async function diag(){const o=$('#diagOut');o.innerHTML='<p class="m">Checking…</p>';try{const h=await api({action:'health'}),ok=(b,t)=>`<div class="r"><span>${b?'✅':'⚠️'} ${t}</span></div>`;
-o.innerHTML='<div class="c">'+ok(1,'Connected · script v'+h.v+(h.v<CODE_V?' (newer Code.gs available)':''))+ok(1,'Sheet: <a href="'+E(h.sheet.url)+'" target="_blank" rel="noopener" style="color:var(--cy)">'+E(h.sheet.name)+'</a> · '+h.sheet.rows+' rows')+
-ok(!!h.backups,'Drive backups'+(h.backups?' · last '+E(h.backups.last||'—'):' · after first sync'))+ok(!D.cfg.cal||h.calendar,'Calendar'+(D.cfg.cal?(h.calendar?' ready':' not created yet'):' off'))+ok(!h.errors,h.errors?h.errors+' errors in the Log tab':'No script errors')+'</div>'}
+o.innerHTML='<div class="c">'+ok(1,'Connected · script v'+h.v+(h.v<CODE_V?' (newer Code.gs available)':''))+ok(1,'Signed in as '+E(h.email||D.cfg.email))+ok(1,'Sheet: '+(h.sheet.url?'<a href="'+E(h.sheet.url)+'" target="_blank" rel="noopener" style="color:var(--cy)">'+E(h.sheet.name)+'</a>':E(h.sheet.name))+' · '+h.sheet.rows+' rows')+
+ok(!!h.backups,'Drive backups'+(h.backups?' · last '+E(h.backups.last||'—'):' · after first sync'))+(h.own===false?'':ok(!D.cfg.cal||h.calendar,'Calendar'+(D.cfg.cal?(h.calendar?' ready':' not created yet'):' off')))+ok(!h.errors,h.errors?h.errors+' errors in the Log tab':'No script errors')+'</div>'}
 catch(e){o.innerHTML='<p class="m s2">Check failed: '+E(e.message)+'</p>'}}
 async function rbList(){const o=$('#rbOut');o.innerHTML='<p class="m">Loading backups…</p>';try{const j=await api({action:'backups'});
 o.innerHTML=j.backups.length?'<div class="c">'+j.backups.map(b=>`<div class="pc" onclick="rbGet('${E(b.fid)}','${E(b.name)}')"><div style="flex:1">${E(b.name.replace('ladder-backup-','').replace('.json',''))}</div><span class="m">${Math.round(b.size/1024)} KB</span></div>`).join('')+'</div>':'<p class="m">No backups yet.</p>'}catch(e){o.innerHTML='<p class="m s2">'+E(e.message)+'</p>'}}
@@ -1249,12 +1282,12 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')return fab(0);
 if(e.metaKey||e.ctrlKey||e.altKey||dlgOpen()||/^(INPUT|TEXTAREA|SELECT)$/.test((e.target||{}).tagName||''))return;
 const k=e.key.toLowerCase();
 if(/^[1-6]$/.test(k))go(TABS[+k-1]);else if(k==='g')openE('goal');else if(k==='w')openE('win');else if(k==='l')openE('cpd');else if(k==='n')fab();else if(k===',')openSettings();else if(k==='['&&matchMedia('(min-width:1024px)').matches)navT();else return;e.preventDefault()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)return;FLD=1;if(!dlgOpen())render();flowPull();if(D.cfg.url&&Date.now()-(D.cfg.lastAt||0)>60000)sync()});
-addEventListener('online',()=>{if(D.cfg.url)sync()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;FLD=1;if(!dlgOpen())render();flowPull();if(D.cfg.url&&(pend()||Date.now()-(D.cfg.lastAt||0)>60000))sync()});
+addEventListener('online',()=>{if(D.cfg.url)sync()});addEventListener('offline',syIdle);
 addEventListener('storage',e=>{if(e.key!=='flow2.db')return;FLD=1;if(!dlgOpen())render()});
 $('#ed').addEventListener('close',lazyDrop);
 load().then(()=>{const h=location.hash.slice(1);if(isTab(h))tab=h;render();syIdle();quickAdd(h);
-if(D.cfg.url)sync();flowPull()});
+if(D.cfg.url&&D.cfg.email)sync();flowPull()});
 if('serviceWorker'in navigator&&location.protocol!=='file:'){navigator.serviceWorker.register('sw.js').then(r=>{r.onupdatefound=()=>{const w=r.installing;if(w)w.onstatechange=()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)toast('A new version of NextRole is ready',()=>location.reload(),'Reload')}}}).catch(e=>logE('app','Offline support could not start: '+e.message))}
 </script>
 </body></html>

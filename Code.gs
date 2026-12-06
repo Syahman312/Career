@@ -1,33 +1,39 @@
-// NextRole (formerly Ladder) – Google Apps Script backend, version 3 (adds result slips and weekly classes in Google Calendar).
+// NextRole (formerly Ladder) – Google Apps Script backend, version 5 (Google sign-in with a Members list; each member gets their own data).
 // Sheets sync, Calendar (exam + goal dates), daily Drive backups and an error log.
 //
 // Setup:
 // 1) Make a new Google Sheet > Extensions > Apps Script. Paste this file.
-// 2) Put your own long secret word in TOKEN below (the same one you type in NextRole > Settings).
-// 3) Choose "authorize" in the toolbar and click Run once.
-// 4) Deploy > New deployment > Web app. Execute as: Me. Who has access: Anyone. Copy the /exec link into NextRole.
+// 2) Google Cloud console (console.cloud.google.com) > APIs & Services:
+//    a) OAuth consent screen: External, fill in the app name and your email. Publish the app (sign-in only asks for name and email, so no review is needed).
+//    b) Credentials > Create credentials > OAuth client ID > Web application.
+//       Authorised JavaScript origins: the address you open NextRole from, e.g. https://yourname.github.io (no path, no slash at the end).
+//    c) Copy the Client ID into CLIENT_ID below.
+// 3) Choose "authorize" in the toolbar and click Run once. It adds a Members tab with your own email.
+//    Add one row per person who may sign in. Set Active to "no" to lock someone out. You own the "Data" tab;
+//    every other member gets their own "Data <email>" tab and their own folders in Drive.
+// 4) Deploy > New deployment > Web app. Execute as: Me. Who has access: Anyone. Copy the /exec link into NextRole > Settings, then Sign in with Google.
 // After edits: Deploy > Manage deployments > pencil icon > Version: New version > Deploy.
-const TOKEN = 'CHANGE_ME';
-const VERSION = 4;
+const CLIENT_ID = '224850589575-j8hivvqgbrqtg0eufdu05j9hg277iorc.apps.googleusercontent.com';
+const VERSION = 5;
+let ME = ''; // email of the member making this request
 const CAL_NAME = 'Career';
 
 function authorize() {
   LockService.getScriptLock(); CacheService.getScriptCache(); SpreadsheetApp.getActiveSpreadsheet();
   CalendarApp.getDefaultCalendar(); DriveApp.getRootFolder();
+  UrlFetchApp.getRequest('https://oauth2.googleapis.com/tokeninfo'); members();
 }
 
 function doPost(e) {
   let b;
   try { b = JSON.parse(e.postData.contents); } catch (x) { return out({ error: 'Bad request' }); }
-  const cache = CacheService.getScriptCache();
-  const fails = +(cache.get('fails') || 0);
-  if (fails >= 20) return out({ error: 'Too many wrong secret words. Locked for 10 minutes.' });
-  if (TOKEN === 'CHANGE_ME') return out({ error: 'Set your secret word in the first lines of Code.gs' });
-  if (typeof b.token !== 'string' || b.token !== TOKEN) {
-    cache.put('fails', String(fails + 1), 600);
-    logErr('auth', 'Wrong secret word');
-    return out({ error: 'Wrong token' });
-  }
+  // the client ID is public: the app needs it to show the Google button
+  if (b.action === 'cfg') return out({ clientId: CLIENT_ID, v: VERSION });
+  if (/^CHANGE_ME/.test(CLIENT_ID)) return out({ error: 'Put your Google client ID in the first lines of Code.gs' });
+  const em = whoIs(b.idt);
+  if (!em) return out({ error: 'Google sign-in expired. Sign in again.', code: 'auth' });
+  if (!isMember(em)) { logErr('auth', 'Not on the Members list: ' + em); return out({ error: em + ' is not on the Members list', code: 'member' }); }
+  ME = em;
   try { return out(route(b)); }
   catch (x) { logErr(b.action || 'sync', (x && x.stack) || x); return out({ error: String((x && x.message) || x) }); }
 }
@@ -51,10 +57,48 @@ function withLock(fn) {
   try { return fn(); } finally { lock.releaseLock(); }
 }
 
+// ---------- Sign-in and members ----------
+// Returns the verified email in a Google ID token, or ''.
+function whoIs(t) {
+  if (typeof t !== 'string' || t.length > 4096 || t.split('.').length !== 3) return '';
+  // cheap local check first so junk never costs a fetch
+  let p; try { p = JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(t.split('.')[1])).getDataAsString()); } catch (x) { return ''; }
+  if (p.aud !== CLIENT_ID || +p.exp * 1000 < Date.now()) return '';
+  const cache = CacheService.getScriptCache();
+  const k = 'idt' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, t));
+  const hit = cache.get(k);
+  if (hit) return hit;
+  // Google checks the signature
+  const r = UrlFetchApp.fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(t), { muteHttpExceptions: true });
+  if (r.getResponseCode() !== 200) return '';
+  const j = JSON.parse(r.getContentText());
+  if (j.aud !== CLIENT_ID || String(j.email_verified) !== 'true' || !/^(https:\/\/)?accounts\.google\.com$/.test(j.iss) || +j.exp * 1000 < Date.now()) return '';
+  const em = String(j.email || '').trim().toLowerCase();
+  if (em) cache.put(k, em, Math.max(1, Math.min(21600, Math.floor(+j.exp - Date.now() / 1000))));
+  return em;
+}
+function owner() { return String(Session.getEffectiveUser().getEmail() || '').toLowerCase(); }
+function isOwner() { return !!ME && ME === owner(); }
+function members() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName('Members');
+  if (!sh) {
+    sh = ss.insertSheet('Members', 0);
+    sh.appendRow(['Email', 'Name', 'Active (yes / no)']);
+    sh.appendRow([owner(), 'Owner', 'yes']);
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+function isMember(em) {
+  return members().getDataRange().getValues().slice(1).some(r =>
+    String(r[0]).trim().toLowerCase() === em && !/^(no|n|false|0)$/i.test(String(r[2]).trim()));
+}
+
 // ---------- Sheets sync ----------
 function dataSheet() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  return ss.getSheetByName('Data') || ss.insertSheet('Data', 0);
+  const ss = SpreadsheetApp.getActiveSpreadsheet(), n = isOwner() ? 'Data' : 'Data ' + ME;
+  return ss.getSheetByName(n) || ss.insertSheet(n, ss.getNumSheets());
 }
 function readData(sh) {
   const m = {};
@@ -82,10 +126,10 @@ function syncAll(b) {
     i.deleted ? 'yes' : '']));
   sh.setFrozenRows(1);
   let cal = '';
-  if (b.events) { try { syncCal(b.events); cal = 'ok'; } catch (x) { cal = String((x && x.message) || x); logErr('calendar', x); } }
+  if (b.events && isOwner()) { try { syncCal(b.events); cal = 'ok'; } catch (x) { cal = String((x && x.message) || x); logErr('calendar', x); } }
   let bk = '';
   try { bk = autoBackup(all); } catch (x) { logErr('backup', x); }
-  return { items: all, cal: cal, bk: bk, v: VERSION };
+  return { items: all, cal: cal, bk: bk, v: VERSION, own: isOwner() };
 }
 
 // ---------- Calendar ----------
@@ -144,15 +188,23 @@ function topFolder(name) {
   const it = DriveApp.getFoldersByName(name);
   return it.hasNext() ? it.next() : DriveApp.createFolder(name);
 }
-function backupFolder() { return topFolder('Ladder Backups'); }
+// the owner keeps the top folders; each other member gets a subfolder named after their email
+function myFolder(name) {
+  const t = topFolder(name);
+  if (isOwner()) return t;
+  const it = t.getFoldersByName(ME);
+  return it.hasNext() ? it.next() : t.createFolder(ME);
+}
+function backupFolder() { return myFolder('Ladder Backups'); }
+function pk(k) { return isOwner() ? k : k + ':' + ME; }
 function stamp(fmt) { return Utilities.formatDate(new Date(), Session.getScriptTimeZone(), fmt); }
 // Refreshes today's backup at most every 30 minutes.
 function autoBackup(all) {
   const P = PropertiesService.getScriptProperties();
-  if (Date.now() - +(P.getProperty('bkAt') || 0) < 30 * 60 * 1000) return P.getProperty('bkDay') || '';
+  if (Date.now() - +(P.getProperty(pk('bkAt')) || 0) < 30 * 60 * 1000) return P.getProperty(pk('bkDay')) || '';
   saveBackup(all, '');
   const day = stamp('yyyy-MM-dd');
-  P.setProperty('bkAt', String(Date.now())); P.setProperty('bkDay', day);
+  P.setProperty(pk('bkAt'), String(Date.now())); P.setProperty(pk('bkDay'), day);
   return day;
 }
 function saveBackup(all, label) {
@@ -186,8 +238,8 @@ function getBackup(fid) {
 }
 
 // ---------- Files: Drive / NextRole Results (exam slips) and NextRole Vault (everything else) ----------
-function resultsFolder() { return topFolder('NextRole Results'); }
-function vaultFolder() { return topFolder('NextRole Vault'); }
+function resultsFolder() { return myFolder('NextRole Results'); }
+function vaultFolder() { return myFolder('NextRole Vault'); }
 function inResults(f) { const ids = [resultsFolder().getId(), vaultFolder().getId()], ps = f.getParents(); while (ps.hasNext()) if (ids.indexOf(ps.next().getId()) >= 0) return true; return false; }
 function uploadFile(b) {
   const name = String(b.name || 'result').replace(/[\\/:*?"<>|]/g, ' ').slice(0, 150);
@@ -213,13 +265,13 @@ function delFile(fid) {
 // ---------- Connection check ----------
 function health() {
   const ss = SpreadsheetApp.getActiveSpreadsheet(), sh = dataSheet(), P = PropertiesService.getScriptProperties();
-  const bf = DriveApp.getFoldersByName('Ladder Backups');
-  const lg = ss.getSheetByName('Log'), n = lg ? Math.max(0, lg.getLastRow() - 1) : 0;
+  const own = isOwner(), lg = ss.getSheetByName('Log'), n = own && lg ? Math.max(0, lg.getLastRow() - 1) : 0;
+  // links only for the owner: other members cannot open the owner's Sheet or Drive
   return {
-    v: VERSION,
-    sheet: { name: ss.getName(), url: ss.getUrl(), rows: Math.max(0, sh.getLastRow() - 1) },
-    backups: bf.hasNext() ? { url: bf.next().getUrl(), last: P.getProperty('bkDay') || '' } : null,
-    calendar: !!CalendarApp.getCalendarsByName(CAL_NAME)[0],
+    v: VERSION, own: own, email: ME,
+    sheet: { name: own ? ss.getName() : sh.getName(), url: own ? ss.getUrl() : '', rows: Math.max(0, sh.getLastRow() - 1) },
+    backups: P.getProperty(pk('bkDay')) ? { url: own ? backupFolder().getUrl() : '', last: P.getProperty(pk('bkDay')) } : null,
+    calendar: own && !!CalendarApp.getCalendarsByName(CAL_NAME)[0],
     errors: n
   };
 }
