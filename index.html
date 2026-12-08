@@ -199,7 +199,7 @@ nav .side-extra{display:flex;margin-top:14px;border-top:1px solid var(--bd2);bor
 <input id="imp" type="file" accept=".json,application/json" hidden onchange="imp(this)">
 <script>
 try{if(localStorage.getItem('nr.navc')==='1')document.body.classList.add('navc')}catch(e){}
-const APP_V='2026.12.06.1',CODE_V=5;
+const APP_V='2026.12.08.1',CODE_V=6;
 const $=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const TABS=['home','goals','acca','career','journal','profile'],isTab=t=>TABS.includes(t),dlgOpen=()=>!!document.querySelector('dialog[open]');
 let D={items:[],cfg:{url:'',token:''}},tab='home',VER=0,LOG=[],T,TT,UP=0,busy=0,editK='',editId=null,GF='All',SEG={journal:'win',profile:'cv',acca:'papers',career:'board'},LOGALL=0,TIPO=0;
@@ -1152,11 +1152,11 @@ const msg=t=>{const e=$('#msg');if(e)e.textContent=t};
 function commit(){save();render();if(D.cfg.url){clearTimeout(T);T=setTimeout(sync,1500)}}
 function merge(list){list=(Array.isArray(list)?list:[]).map(clean).filter(Boolean);VER++;const m=new Map(D.items.map(i=>[i.id,i]));list.forEach(i=>{const o=m.get(i.id);if(!o||o.updated<i.updated)m.set(i.id,i)});D.items=[...m.values()];ensure()}
 async function api(o,ms){const c=D.cfg;if(!okUrl(c.url))throw new Error('the web app link must start with https://script.google.com/macros/s/ and end with /exec');
-const idt=o.action==='cfg'?undefined:await idToken(),ac=new AbortController(),t=ms||30000,tm=setTimeout(()=>ac.abort(),t);let r;
-try{r=await fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({idt,...o}),signal:ac.signal,referrerPolicy:'no-referrer'})}
+const au=o.action==='cfg'?{}:c.sess&&c.sessExp>Date.now()+6e4?{sess:c.sess}:{idt:await idToken()},ac=new AbortController(),t=ms||30000,tm=setTimeout(()=>ac.abort(),t);let r;
+try{r=await fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({...au,...o}),signal:ac.signal,referrerPolicy:'no-referrer'})}
 catch(e){throw new Error(e.name==='AbortError'?'no reply from Google after '+Math.round(t/1000)+' seconds':navigator.onLine===false?'you are offline':'could not reach Google ('+e.message+')')}finally{clearTimeout(tm)}
 const tx=await r.text();let j;try{j=JSON.parse(tx)}catch(e){throw new Error(/<html/i.test(tx)?'Google sent a web page instead of data. Check the web app link and that access is set to Anyone':'unreadable reply from Google')}
-if(j&&j.error){if(j.code==='auth'){c.idt='';c.exp=0}if(j.code==='member'){c.denied=j.error;save();gate()}throw Object.assign(new Error(j.error),{auth:!!j.code})}if(c.denied){c.denied='';gate()}return j}
+if(j&&j.error){if(j.code==='auth'){c.idt='';c.exp=0;c.sess='';c.sessExp=0}if(j.code==='member'){c.denied=j.error;save();gate()}throw Object.assign(new Error(j.error),{auth:!!j.code})}if(j&&j.sess){c.sess=j.sess;c.sessExp=j.sessExp;c.auth=0;save()}if(c.denied){c.denied='';gate()}return j}
 function evs(){const o=[];live('cls').forEach(x=>slotsOf(x).forEach(sl=>o.push({key:'cls-'+x.id+'-'+sl.day+sl.t1.replace(':',''),rec:1,title:x.title+(x.c&&!x.title.includes(x.c)?' ('+x.c+')':''),day:sl.day,t1:sl.t1,t2:sl.t2,from:x.date||'',until:x.due||'',loc:x.loc||'',desc:[x.tut?'Tutor: '+x.tut:'',x.link||''].filter(Boolean).join('\n')})));live('acca').filter(p=>p.st==='Booked'&&p.date).forEach(p=>o.push({key:'acca-'+p.c,date:p.date,title:'ACCA '+p.c+' exam'}));
 live('goal').filter(g=>g.due&&+g.pct<100).forEach(g=>o.push({key:'goal-'+g.id,date:g.due,title:'Goal due: '+g.title}));
 live('app').filter(a=>a.st==='Interview'&&a.due).forEach(a=>o.push({key:'app-'+a.id,date:a.due,title:'Interview: '+(a.title||'')+(a.co?' – '+a.co:'')}));return o}
@@ -1193,7 +1193,7 @@ async function wipe(){const c=D.cfg;D.items=[];D.cfg={url:c.url,cid:c.cid,cal:c.
 await P.then(d=>new Promise((r,j)=>{const q=d.transaction('k','readwrite').objectStore('k').clear();q.onsuccess=r;q.onerror=()=>j(q.error)}));ensure();await save();render();syIdle()}
 async function signOut(){if(pend()&&navigator.onLine!==false)await sync(1);const n=pend();
 if(!confirm((n?n+' change'+(n>1?'s have':' has')+' not synced yet and will be lost. ':'')+'Sign out and remove your data from this device?'))return;
-try{google.accounts.id.disableAutoSelect()}catch(e){}await wipe();if($('#st').open)$('#st').close()}
+try{await gisLoad();google.accounts.id.disableAutoSelect()}catch(e){}await wipe();if($('#st').open)$('#st').close()}
 // members-only screen: shown when the app is linked to a web app but nobody is signed in, or the account was taken off the list
 function gate(){const c=D.cfg,g=$('#gate'),on=!!c.url&&(!c.email||!!c.denied);if(g.hidden===!on&&g.dataset.k===c.denied+c.email)return;g.hidden=!on;g.dataset.k=c.denied+c.email;if(!on)return;
 g.innerHTML=`<div class="gbox"><img src="icon.svg" alt="" width="64" height="64"><h2>NextRole</h2>${c.denied?`<p class="m s2">${E(c.denied)}. Ask the owner to add you, or use another account.</p>`:'<p class="m">Members only. Sign in with your Google account.</p>'}
@@ -1208,7 +1208,7 @@ $('#stc').innerHTML=`<h2>Settings</h2>
 <label class="f"><span>Web app link</span><input id="s_url" value="${E(c.url||'')}" placeholder="https://script.google.com/macros/s/…/exec" inputmode="url" autocomplete="off" spellcheck="false"></label>
 <div class="btns" style="margin-top:12px"><button class="btn pri" onclick="saveConn()">Save &amp; connect</button><button class="btn" onclick="diag()" ${c.url&&c.email?'':'disabled'}>Run checks</button></div>
 ${c.url?`<h3>Account</h3>${c.email?`<div class="r"><span class="m">Signed in as</span><b>${E(c.email)}</b></div><p class="m">${c.own===false?'Member account: your data is kept apart from everyone else’s.':'Only people on the Members tab of your Google Sheet can sign in.'}</p>`:'<p class="m">Sign in with a Google account that is on the Members list.</p>'}
-${!c.email||c.auth||!c.idt?'<div class="gbtn" data-gbtn></div><p class="m" data-gmsg></p>':''}${c.email?'<div class="btns"><button class="btn sm" onclick="signOut()">Sign out</button></div>':''}`:''}
+${!c.email||c.auth?'<div class="gbtn" data-gbtn></div><p class="m" data-gmsg></p>':''}${c.email?'<div class="btns"><button class="btn sm" onclick="signOut()">Sign out</button></div>':''}`:''}
 <div id="diagOut"></div>
 <h3>Sync</h3><p class="m" id="msg">${c.url?(c.lastAt?'Last synced '+ago(c.lastAt):'Not synced yet')+(c.fails&&c.lastErr?' · '+E(c.lastErr):''):'Not connected. Everything stays on this device until you connect.'}</p>
 <div class="btns"><button class="btn sm" onclick="sync(1).then(openSettings)" ${c.url?'':'disabled'}>↻ Sync now</button></div>
