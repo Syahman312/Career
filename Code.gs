@@ -1,4 +1,4 @@
-// NextRole (formerly Ladder) – Google Apps Script backend, version 5 (Google sign-in with a Members list; each member gets their own data).
+// NextRole (formerly Ladder) – Google Apps Script backend, version 6 (Google sign-in with a Members list; each member gets their own data; sign-in lasts 90 days).
 // Sheets sync, Calendar (exam + goal dates), daily Drive backups and an error log.
 //
 // Setup:
@@ -14,7 +14,8 @@
 // 4) Deploy > New deployment > Web app. Execute as: Me. Who has access: Anyone. Copy the /exec link into NextRole > Settings, then Sign in with Google.
 // After edits: Deploy > Manage deployments > pencil icon > Version: New version > Deploy.
 const CLIENT_ID = '224850589575-j8hivvqgbrqtg0eufdu05j9hg277iorc.apps.googleusercontent.com';
-const VERSION = 5;
+const VERSION = 6;
+const SESS_DAYS = 90; // how long a sign-in lasts; it renews itself while the app is used
 let ME = ''; // email of the member making this request
 const CAL_NAME = 'Career';
 
@@ -30,11 +31,17 @@ function doPost(e) {
   // the client ID is public: the app needs it to show the Google button
   if (b.action === 'cfg') return out({ clientId: CLIENT_ID, v: VERSION });
   if (/^CHANGE_ME/.test(CLIENT_ID)) return out({ error: 'Put your Google client ID in the first lines of Code.gs' });
-  const em = whoIs(b.idt);
-  if (!em) return out({ error: 'Google sign-in expired. Sign in again.', code: 'auth' });
+  const ses = b.sess ? checkSess(b.sess) : null, em = ses ? ses.e : whoIs(b.idt);
+  if (!em) return out({ error: 'Sign-in expired. Sign in again.', code: 'auth' });
+  // checked on every request, so taking someone off the list locks them out at once
   if (!isMember(em)) { logErr('auth', 'Not on the Members list: ' + em); return out({ error: em + ' is not on the Members list', code: 'member' }); }
   ME = em;
-  try { return out(route(b)); }
+  try {
+    const r = route(b);
+    // fresh pass after a Google sign-in, or when the current one is past its first 10 days
+    if (r && !r.error && (!ses || ses.x - Date.now() < (SESS_DAYS - 10) * 864e5)) { const x = Date.now() + SESS_DAYS * 864e5; r.sess = mkSess(em, x); r.sessExp = x; }
+    return out(r);
+  }
   catch (x) { logErr(b.action || 'sync', (x && x.stack) || x); return out({ error: String((x && x.message) || x) }); }
 }
 
@@ -76,6 +83,23 @@ function whoIs(t) {
   const em = String(j.email || '').trim().toLowerCase();
   if (em) cache.put(k, em, Math.max(1, Math.min(21600, Math.floor(+j.exp - Date.now() / 1000))));
   return em;
+}
+// Long sign-in pass: email + expiry, signed with a secret kept in Script Properties.
+// To sign everyone out, delete the "sessKey" property in Project Settings > Script Properties.
+function sessKey() {
+  const P = PropertiesService.getScriptProperties();
+  let k = P.getProperty('sessKey');
+  if (!k) { k = Utilities.getUuid() + Utilities.getUuid(); P.setProperty('sessKey', k); }
+  return k;
+}
+function sig(p) { return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(p, sessKey())).replace(/=+$/, ''); }
+function mkSess(e, x) { const p = Utilities.base64EncodeWebSafe(JSON.stringify({ e: e, x: x })).replace(/=+$/, ''); return p + '.' + sig(p); }
+function checkSess(t) {
+  if (typeof t !== 'string' || t.length > 1000) return null;
+  const i = t.indexOf('.'), p = t.slice(0, i), g = t.slice(i + 1);
+  if (i < 1 || g !== sig(p)) return null;
+  let o; try { o = JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(p + '==='.slice((p.length + 3) % 4))).getDataAsString()); } catch (x) { return null; }
+  return o && typeof o.e === 'string' && +o.x > Date.now() ? { e: o.e, x: +o.x } : null;
 }
 function owner() { return String(Session.getEffectiveUser().getEmail() || '').toLowerCase(); }
 function isOwner() { return !!ME && ME === owner(); }
