@@ -47,6 +47,8 @@ header .w>div:last-child{flex:none;display:flex;flex-direction:column;align-item
 .tag{font-size:12px;font-weight:600;padding:1px 9px;border-radius:99px;border:1px solid currentColor;white-space:nowrap}
 .s0{color:var(--grn)}.s1{color:var(--amb)}.s2{color:var(--red)}.s3{color:var(--cy)}.s4{color:var(--mu)}.s5{color:var(--vi)}
 button,input,textarea,select{font:inherit;color:inherit}
+/* iPhone Safari zooms the page into any field under 16px */
+@media (pointer:coarse){input,textarea,select{font-size:16px}}
 button{background:var(--ac);color:var(--bg);border:0;border-radius:10px;padding:10px 14px;font-weight:600;cursor:pointer}
 button:active{transform:scale(.97)}
 button.g{background:var(--c2);color:var(--tx);border:1px solid var(--bd2)}
@@ -199,7 +201,7 @@ nav .side-extra{display:flex;margin-top:14px;border-top:1px solid var(--bd2);bor
 <input id="imp" type="file" accept=".json,application/json" hidden onchange="imp(this)">
 <script>
 try{if(localStorage.getItem('nr.navc')==='1')document.body.classList.add('navc')}catch(e){}
-const APP_V='2026.12.08.1',CODE_V=6;
+const APP_V='2026.12.13.1',CODE_V=6;
 const $=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const TABS=['home','goals','acca','career','journal','profile'],isTab=t=>TABS.includes(t),dlgOpen=()=>!!document.querySelector('dialog[open]');
 let D={items:[],cfg:{url:'',token:''}},tab='home',VER=0,LOG=[],T,TT,UP=0,busy=0,editK='',editId=null,GF='All',SEG={journal:'win',profile:'cv',acca:'papers',career:'board'},LOGALL=0,TIPO=0;
@@ -232,9 +234,10 @@ IX={m:null,r:null,n:0},
 get=id=>{if(IX.r!==D.items||IX.n!==D.items.length){IX.m=new Map(D.items.map(i=>[i.id,i]));IX.r=D.items;IX.n=D.items.length}return IX.m.get(id)},
 me=()=>get('me')||{},
 today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)},
-fd=s=>s?new Date(s+'T00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'',
-sd=s=>s?new Date(s+'T00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'}):'',
-mon=s=>s?new Date(s+'-01T00:00').toLocaleDateString('en-GB',{month:'short',year:'numeric'}):'',
+DF=o=>new Intl.DateTimeFormat('en-GB',o),DF1=DF({day:'numeric',month:'short',year:'numeric'}),DF2=DF({day:'numeric',month:'short'}),DF3=DF({month:'short',year:'numeric'}),DF4=DF({month:'short'}),
+fd=s=>s?DF1.format(new Date(s+'T00:00')):'',
+sd=s=>s?DF2.format(new Date(s+'T00:00')):'',
+mon=s=>s?DF3.format(new Date(s+'-01T00:00')):'',
 dd=s=>Math.round((new Date(s+'T00:00')-new Date(today()+'T00:00'))/864e5),
 inD=n=>n<0?Math.abs(n)+' day'+(n===-1?'':'s')+' ago':n===0?'today':n===1?'tomorrow':'in '+n+' days',
 sum=(a,k)=>a.reduce((s,i)=>s+(+i[k]||0),0),
@@ -299,7 +302,7 @@ CHD={},CHS=new Set();let CHN=0;
 const niceUp=m=>{if(!(m>0))return 1;const p=Math.pow(10,Math.floor(Math.log10(m))),f=m/p;return(f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p},
 kfmt=v=>Math.abs(v)>=1e4?num(v/1e3)+'K':num(v),
 lastMonths=n=>{const d=new Date(today().slice(0,7)+'-01T00:00'),r=[];for(let i=n-1;i>=0;i--){const x=new Date(d);x.setMonth(d.getMonth()-i);r.push(ymd(x).slice(0,7))}return r},
-mshort=k=>new Date(k+'-01T00:00').toLocaleString('en-GB',{month:'short'}),
+mshort=k=>DF4.format(new Date(k+'-01T00:00')),
 ta=(x,y,s,a='start',c='m')=>`<text x="${x}" y="${y}" text-anchor="${a}" class="${c}">${s}</text>`;
 // chart(type,data,{h,label,table:[head,rows]}) -> placeholder; drawCharts() fills it
 function chart(type,data,o={}){const k='ch'+(++CHN);CHD[k]={type,data,o};
@@ -351,7 +354,7 @@ hbar(D0,o,W,H){const f=o.fmt||num,mx=o.max||niceUp(Math.max(1,...D0.map(d=>d.v))
 D0.forEach((d,i)=>{const y=i*rh+4,w=Math.max(0,d.v/mx*iw),r=Math.min(4,w);s+=`<g class="cg">${ta(0,y+rh/2+4,E(d.l),'start','tx')}<rect x="${lw}" y="${y+rh/2-7}" width="${iw}" height="14" rx="4" class="tr"/>${w>0?`<path class="hb" style="animation-delay:${i*50}ms" fill="${d.c||CC[0]}" d="M${lw},${y+rh/2-7}H${lw+w-r}Q${lw+w},${y+rh/2-7} ${lw+w},${y+rh/2-7+r}V${y+rh/2+7-r}Q${lw+w},${y+rh/2+7} ${lw+w-r},${y+rh/2+7}H${lw}Z"/>`:''}${ta(lw+iw+8,y+rh/2+4,f(d.v)+(d.s?` <tspan class="m">${E(d.s)}</tspan>`:''),'start','tx')}<rect ${hm(f(d.v)+(d.s?' '+d.s:''),d.l)} x="0" y="${y}" width="${W}" height="${rh}" fill="transparent"/></g>`});
 return s+'</svg>'},
 // heat calendar: {m:{date:{n,tip}}}, ends today, weeks fill the width
-heat(D0,o,W,H){const g=3,lw=30,cs=Math.max(8,Math.min(16,(H-61)/8)),wk=Math.max(4,Math.min(53,Math.floor((W-lw)/(cs+g)))),end=today(),dow=(new Date(end+'T00:00').getDay()+6)%7,st=addD(end,-(wk-1)*7-dow),
+heat(D0,o,W,H){const g=3,lw=36,cs=Math.max(8,Math.min(16,(H-61)/8)),wk=Math.max(4,Math.min(53,Math.floor((W-lw)/(cs+g)))),end=today(),dow=(new Date(end+'T00:00').getDay()+6)%7,st=addD(end,-(wk-1)*7-dow),
 mx=Math.max(1,...Object.values(D0.m).map(x=>x.n)),lv=n=>!n?0:Math.min(4,Math.ceil(n/mx*4));let s=`<svg width="${W}" height="${H}">`,lm='';
 ['Mon','','Wed','','Fri','',''].forEach((d,i)=>{if(d)s+=ta(lw-6,16+i*(cs+g)+cs-1,d,'end')});
 for(let w=0;w<wk;w++)for(let d=0;d<7;d++){const ds=addD(st,w*7+d);if(ds>end)continue;const x=lw+w*(cs+g),y=16+d*(cs+g),c=D0.m[ds],n=c?c.n:0;
@@ -360,9 +363,9 @@ s+=`<rect class="hc l${lv(n)}" style="animation-delay:${w*12}ms" x="${x}" y="${y
 const ly=16+7*(cs+g)+10,lr=W-36;s+=ta(lr-5*(cs+g)-6,ly+cs-2,'Less','end');for(let i=0;i<5;i++)s+=`<rect class="hc l${i}" x="${lr-(5-i)*(cs+g)}" y="${ly}" width="${cs}" height="${cs}" rx="3"/>`;s+=ta(W-4,ly+cs-2,'More','end');
 return s+'</svg>'},
 // dumbbell: [{l,a(now),b(target)}] on a 1–5 scale
-dumb(D0,o,W,H){const lw=Math.min(150,W*.36),iw=W-lw-20,X=v=>lw+10+(v-1)/4*iw,rh=30;let s=`<svg width="${W}" height="${H}">`;
+dumb(D0,o,W,H){const lw=Math.min(150,W*.36),iw=W-lw-20,X=v=>lw+10+(v-1)/4*iw,rh=30,mc=Math.max(6,Math.floor(lw/7));let s=`<svg width="${W}" height="${H}">`;
 [1,2,3,4,5].forEach(v=>{s+=`<line x1="${X(v)}" x2="${X(v)}" y1="18" y2="${H-4}" class="gl"/>`+ta(X(v),12,v,'middle')});
-D0.forEach((d,i)=>{const y=30+i*rh,ok=d.a>=d.b,l=d.l.length>22?d.l.slice(0,21)+'…':d.l;s+=`<g class="cg">${ta(0,y+4,E(l),'start','tx')}<line x1="${X(Math.min(d.a,d.b))}" x2="${X(Math.max(d.a,d.b))}" y1="${y}" y2="${y}" stroke="${ok?'var(--grn)':'var(--amb)'}" stroke-width="2"/>
+D0.forEach((d,i)=>{const y=30+i*rh,ok=d.a>=d.b,l=d.l.length>mc?d.l.slice(0,mc-1)+'…':d.l;s+=`<g class="cg">${ta(0,y+4,E(l),'start','tx')}<line x1="${X(Math.min(d.a,d.b))}" x2="${X(Math.max(d.a,d.b))}" y1="${y}" y2="${y}" stroke="${ok?'var(--grn)':'var(--amb)'}" stroke-width="2"/>
 <circle cx="${X(d.b)}" cy="${y}" r="6" class="tg"/><circle cx="${X(d.a)}" cy="${y}" r="5.5" fill="${ok?'var(--grn)':CC[0]}" class="dt on"/><rect ${hm('Now '+d.a+' · target '+d.b,d.l)} x="0" y="${y-rh/2}" width="${W}" height="${rh}" fill="transparent"/></g>`});
 return s+'</svg>'}};
 (()=>{const t=document.createElement('div');t.id='ctip';t.setAttribute('role','tooltip');t.hidden=true;t.innerHTML='<b></b><span></span>';document.body.appendChild(t);
